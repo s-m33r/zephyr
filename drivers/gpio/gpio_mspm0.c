@@ -64,6 +64,16 @@ struct gpio_mspm0_data {
 	sys_slist_t callbacks; /* List of interrupt callbacks */
 };
 
+/* IOMUX PINCM address for a pinmux value; layout must match pinctrl_mspm0.c */
+#if defined(CONFIG_SOC_SERIES_AM13E)
+#define GPIO_MSPM0_PINCM_BASE_OFFSET 0U
+#else
+#define GPIO_MSPM0_PINCM_BASE_OFFSET 4U
+#endif
+#define GPIO_MSPM0_PINCM_ADDR(pinmux)                                                         \
+	(DT_REG_ADDR(DT_INST(0, ti_mspm0_pinctrl)) + GPIO_MSPM0_PINCM_BASE_OFFSET +            \
+	 ((pinmux) >> 16) * 4U)
+
 /* Pin split: POLARITY15_0 handles pins 0-15, POLARITY31_16 handles pins 16-31 */
 #define MSPM0_PINS_LOW_GROUP 16
 
@@ -327,7 +337,17 @@ static int gpio_mspm0_port_get_direction(const struct device *port, gpio_port_pi
 	map &= config->common.port_pin_mask;
 
 	if (inputs != NULL) {
-		*inputs = map & ~doe;
+		/* DOE=0 alone also covers disconnected pins; check the input buffer */
+		*inputs = 0;
+		for (gpio_port_pins_t m = map; m != 0U; m &= m - 1U) {
+			uint8_t pin = find_lsb_set(m) - 1;
+			uint32_t pinmux = config->pinmux[pin];
+
+			if (pinmux != 0U && (sys_read32(GPIO_MSPM0_PINCM_ADDR(pinmux)) &
+					     BIT(MSP_GPIO_INPUT_ENABLE))) {
+				*inputs |= BIT(pin);
+			}
+		}
 	}
 
 	if (outputs != NULL) {
