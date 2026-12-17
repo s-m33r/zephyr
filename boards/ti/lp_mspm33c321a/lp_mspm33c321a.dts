@@ -28,6 +28,7 @@
 	chosen {
 		zephyr,sram = &sram0;
 		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
 		zephyr,flash-controller = &flash_controller;
 		zephyr,crc = &crc;
 		zephyr,console = &unicomm12_uart;
