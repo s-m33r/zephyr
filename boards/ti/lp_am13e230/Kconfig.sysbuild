@@ -6,5 +6,5 @@ choice BOOTLOADER
 endchoice
 
 choice BOOT_SIGNATURE_TYPE
-	default BOOT_SIGNATURE_TYPE_ECDSA_P256
+	default BOOT_SIGNATURE_TYPE_NONE
 endchoice
